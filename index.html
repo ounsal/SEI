@@ -93,7 +93,7 @@
     <div class="line">
       <div class="left">
         <div class="date">January 1, 2027</div>
-        <div class="shares">164,033 sh</div>
+        <div class="shares" id="s1">— sh</div>
       </div>
       <div class="mono val" id="v1">—</div>
     </div>
@@ -101,13 +101,13 @@
     <div class="line">
       <div class="left">
         <div class="date">January 2028</div>
-        <div class="shares">30,544 sh</div>
+        <div class="shares" id="s2">— sh</div>
       </div>
       <div class="mono val" id="v2">—</div>
     </div>
 
     <div class="total">
-      <div class="left">Total<span class="shares">194,577 sh</span></div>
+      <div class="left">Total<span class="shares" id="st">— sh</span></div>
       <div class="mono val" id="vt">—</div>
     </div>
 
@@ -118,8 +118,9 @@
 
 <script>
 const TICKER = 'SEI';
-const SHARES_1 = 164033;
-const SHARES_2 = 30544;
+const params = new URLSearchParams(location.search);
+const SHARES_1 = parseInt(params.get('s1'), 10) || 0;
+const SHARES_2 = parseInt(params.get('s2'), 10) || 0;
 
 const $ = id => document.getElementById(id);
 const usd = n => '$' + n.toLocaleString('en-US',{maximumFractionDigits:0});
@@ -185,8 +186,16 @@ $('go').addEventListener('click', refresh);
 
 if (KEY){
   show('main');
-  refresh();
-  setInterval(() => { if (KEY) refresh(); }, 60000);
+  const sh = n => n.toLocaleString('en-US') + ' sh';
+  $('s1').textContent = sh(SHARES_1);
+  $('s2').textContent = sh(SHARES_2);
+  $('st').textContent = sh(SHARES_1 + SHARES_2);
+  if (!SHARES_1 && !SHARES_2){
+    setStatus('No share counts in the link — add ?s1= and ?s2= to the address.', true);
+  } else {
+    refresh();
+    setInterval(() => { if (KEY) refresh(); }, 60000);
+  }
 } else {
   show('setup');
 }
