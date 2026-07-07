@@ -44,6 +44,13 @@
   .total .left{font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:var(--gold)}
   .total .left .shares{display:block;font-size:11px;color:var(--muted);text-transform:none;letter-spacing:.04em;font-family:'IBM Plex Mono',monospace;margin-top:4px}
   .total .val{font-size:clamp(34px,10vw,46px);font-weight:600;color:var(--gold)}
+  .pnl{
+    display:flex;justify-content:space-between;align-items:baseline;
+    padding:10px 0 4px;border-top:1px dashed rgba(124,140,165,.3);margin-top:14px;
+  }
+  .pnl .left{font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+  .pnl .right{font-size:17px;font-weight:600}
+  .pnl .right.up{color:var(--up)} .pnl .right.down{color:var(--down)}
   button{
     width:100%;margin-top:26px;padding:14px;border:none;border-radius:8px;cursor:pointer;
     background:var(--gold);color:var(--ink);
@@ -111,6 +118,11 @@
       <div class="mono val" id="vt">—</div>
     </div>
 
+    <div class="pnl hidden" id="pnlRow">
+      <div class="left">vs cost <span class="mono" id="basisLabel"></span></div>
+      <div class="right mono" id="pnl">—</div>
+    </div>
+
     <button id="go">Refresh price</button>
     <div class="status" id="status"></div>
   </div>
@@ -121,6 +133,7 @@ const TICKER = 'SEI';
 const params = new URLSearchParams(location.search);
 const SHARES_1 = parseInt(params.get('s1'), 10) || 0;
 const SHARES_2 = parseInt(params.get('s2'), 10) || 0;
+const BASIS = parseFloat(params.get('b')) || 0;   // cost per share
 
 const $ = id => document.getElementById(id);
 const usd = n => '$' + n.toLocaleString('en-US',{maximumFractionDigits:0});
@@ -162,6 +175,18 @@ async function refresh(){
     $('v1').textContent = usd(px * SHARES_1);
     $('v2').textContent = usd(px * SHARES_2);
     $('vt').textContent = usd(px * (SHARES_1 + SHARES_2));
+
+    if (BASIS > 0){
+      const totalShares = SHARES_1 + SHARES_2;
+      const delta = (px - BASIS) * totalShares;
+      const deltaPct = ((px - BASIS) / BASIS) * 100;
+      $('basisLabel').textContent = '@ ' + px2(BASIS);
+      const el = $('pnl');
+      el.textContent = (delta >= 0 ? '+' : '−') + '$' + Math.abs(Math.round(delta)).toLocaleString('en-US')
+        + ' (' + (deltaPct >= 0 ? '+' : '') + deltaPct.toFixed(1) + '%)';
+      el.className = 'right mono ' + (delta >= 0 ? 'up' : 'down');
+      $('pnlRow').classList.remove('hidden');
+    }
     const t = q.t ? new Date(q.t * 1000) : new Date();
     $('time').textContent = 'as of ' + t.toLocaleString([], {month:'short', day:'numeric', hour:'2-digit', minute:'2-digit'});
     setStatus('');
